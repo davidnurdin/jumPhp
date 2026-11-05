@@ -252,6 +252,30 @@ abstract class Form extends AbstractScene
     }
 
     /** The scale of the theme: the screen's density (HiDPI, phones) times the app's zoom (`zoom` in the form file). */
+    private static ?float $systemScale = null;
+
+    /** The interface scale the user's system asks for (1 when it says nothing), read once. */
+    private static function systemScale(): float
+    {
+        if (self::$systemScale !== null) {
+            return self::$systemScale;
+        }
+        $scale = (float)(getenv('JUMPHP_GUI_SCALE') ?: 0);
+        if ($scale <= 0 && PHP_OS_FAMILY === 'Linux' && !\JumPHP\Kernel\Platform::isWasm() && getenv('DISPLAY') && function_exists('shell_exec')) {
+            $scale = self::scaleFromXrdb((string)@shell_exec('xrdb -query 2>/dev/null'));
+        }
+        if ($scale <= 0 && getenv('GDK_SCALE')) {
+            $scale = (float)getenv('GDK_SCALE') * (float)(getenv('GDK_DPI_SCALE') ?: 1);
+        }
+        return self::$systemScale = $scale > 0 ? max(1.0, min(4.0, round($scale * 4) / 4)) : 1.0;
+    }
+
+    /** "Xft.dpi: 144" in the output of `xrdb -query` -> 1.5 (96 dpi is 1), 0 when it is not there. */
+    public static function scaleFromXrdb(string $xrdb): float
+    {
+        return preg_match('/^Xft\.dpi:\s*([0-9.]+)/m', $xrdb, $m) ? (float)$m[1] / 96 : 0.0;
+    }
+
     private function updateScale(): void
     {
         if (!isset($this->engine)) {
@@ -266,6 +290,11 @@ abstract class Form extends AbstractScene
             [$ow] = $this->engine->sdl->getRenderer()->outputSize();
             if ($ww > 0 && $ow > 0) {
                 $density = $ow / $ww;
+            }
+            // X11 and Windows do not report a HiDPI screen as a density: the user's own setting (Xft.dpi, GDK_SCALE, JUMPHP_GUI_SCALE) says how
+            // big the interface should be, so it is drawn at the screen's real pixels (sharp) instead of tiny, or stretched by the desktop (blurred)
+            if ($density < 1.05) {
+                $density *= self::systemScale();
             }
         } elseif ($window === null && $this->engine->config->get('view') === 'window') {
             // headless (tests, screenshots): a surface twice the window's size, as a HiDPI screen
