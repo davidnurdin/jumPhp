@@ -560,9 +560,11 @@ class Conversation {
   remoteControl() {
     if (this.panel.remote) { notify('Remote Control needs Claude Code on this computer (the desktop IDE).', 'info'); return; }
     this.input.value = '';
+    // the same thing you type by hand: an interactive claude on this session, then its own /remote-control command (given as the first
+    // prompt). `claude --remote-control` on a session that `claude -p` made did not show on the phone, while /remote-control typed in claude did
     const session = /^[\w-]+$/.test(this.session || '') ? ` --resume ${this.session}` : '';
-    this.app.terminal.run(`claude --remote-control${session}`, 'Claude Remote Control');
-    this.add({ role: 'note', text: 'Remote Control: this conversation goes on in the Terminal; open it from claude.ai/code or the Claude app.' });
+    this.app.terminal.run(`claude${session} "/remote-control"`, 'Claude Remote Control');
+    this.add({ role: 'note', text: 'Remote Control: this conversation goes on in the Terminal, where Claude turns Remote Control on itself (/remote-control). Open it from claude.ai/code or the Claude app; if the Terminal shows no "Remote Control active" line, type /remote-control there.' });
   }
 
   /** Claude works: the spinner, Stop, the box for more. */

@@ -147,7 +147,7 @@ WKWebView; §16), apps drawn natively without HTML (JumPHP\Gui, §17), CLI apps 
   `loadLanguage()` in ide/ui/js/ui.js, one dictionary per language in ide/ui/js/i18n/<code>.js (the 13 languages besides English, 55 texts, a missing key shows the English text). Left: the rest of the
   IDE (editor, menus, tool windows, dialogs, Settings...) is still English: wrap each text in `t()` and add it to the 13 files (a missing key shows English, so it can be done window by window);
   the kinds' long descriptions in New Project. Not tried in the GUI.
-- done (2026-11-05, IDE 0.1.55): a "News" tab on the welcome screen: the last news (whatsnew.get) and the IDE's update card (version, Check for updates, Download and install, Restart now; live through update.state). Left: a badge on the tab when an update is waiting, the JumPHP of the open project in the same card. Not tried in the GUI.
+- done (2026-11-05, IDE 0.1.55): a "News" tab on the welcome screen: the last news (whatsnew.get) and the IDE's update card (version, Check for updates, Download and install, Restart now; live through update.state). Done (2026-11-05): a dot on News while a newer IDE waits. Left: the JumPHP of the open project in the same card. Not tried in the GUI.
 - done (2026-11-05, IDE 0.1.54): bugs David met in a project made on the server (JumPHP 0.5.8, no `.jumphp/jumphp.json`): the Play / ▶ of a sample failed ("unknown run configuration
   run:<game>:<Scene>": the gutter's scene run is now an ad hoc run of the game), its "Source" button opened a path without the game folder (games/<id>/src/Extensions/...),
   and the project's JumPHP was never updated (no record: now known by its VERSION file's tag, so only the user's own changes are asked about; "Later" lasts a day, not for
@@ -174,13 +174,12 @@ WKWebView; §16), apps drawn natively without HTML (JumPHP\Gui, §17), CLI apps 
 - done (2026-11-05, IDE 0.1.49): an engine extension is created like a game (local, one commit, in the IDE's own PHP, no account); `Publish extension`
   (the Publish button on such a project) puts the package in `<login>/jumphp-<id>` (made the first time, composer name `<login>/<id>`, tag v<version>, version asked,
   next patch proposed) and opens Packagist's submit page; the welcome list tags it "extension"; jumphp.net's studio has "Mes extensions" (the directory's entries whose
-  vendor is the login). Left: submitting on Packagist from the IDE (needs the user's Packagist API token), a refresh of jumphp.net's directory right after a publish,
+  vendor is the login). Packagist submission from the IDE exists (packagist.set / submitToPackagist). Left: a refresh of jumphp.net's directory right after a publish,
   extensions as a real jumphp.net project type (reviews, stats, edit page). Not tried in the GUI nor against GitHub.
 - done (2026-11-05, IDE 0.1.48): the integrated Git client's missing parts, after an audit of what existed (status, stage / unstage, commit + amend, push, pull +
   rebase, fetch --prune, branches, merge with conflict resolution, stash / pop, log, file history, blame, clone, per-project GitHub account): the commit
   menu in the log (new branch, tag, cherry-pick, revert, reset), remotes, tags, stash list / apply / drop, branch rename, delete on the server,
-  force with lease, credentials for any https host (git-credentials.json in the IDE's storage), an explanation when git cannot sign in. Left: a graph of
-  the log, staging by hunk, SSH key management, a conflict editor beyond take ours / theirs / both, submodules. Not tried in the GUI.
+  force with lease, credentials for any https host (git-credentials.json in the IDE's storage), an explanation when git cannot sign in. Checked 2026-11-05: the log graph, staging by hunk, SSH keys, a conflict editor block by block and submodules exist (git-extra.js). Not tried in the GUI.
 - done (2026-11-05, IDE 0.1.45): .md files open rendered (View / Edit / Edit + View, a small safe renderer: headings, lists, tables, code, quotes, links;
   no images yet); the welcome screen's trash deletes a project's folder (red warning, type the name) and, with an unchecked box, its jumphp.net project
   and GitHub repository (jumphp.net `DELETE /api/ide/projects/<slug>`; GitHub refuses without the delete_repo scope the sign-in does not ask for: the
@@ -195,7 +194,7 @@ WKWebView; §16), apps drawn natively without HTML (JumPHP\Gui, §17), CLI apps 
   on a CLI app's commands, with remembered arguments (the two items below are the same work)
 - done (2026-11-05, not released): the Logs window (View > Logs, Alt+F11): the IDE's own events, the programs it runs (bin/jumphp, Docker, git,
   Claude, OpenCode), filters (level, source, text), Pause / follow, Copy, a rotating file ide.log for bug reports (docs/ide.md "Logs").
-  Left: the game / app run's own output as a source, the plugins' errors with their plugin name, an "open the folder" button
+  Done (2026-11-05): a run's output and end in the Logs (source "run"), the plugins' errors under "plugin <name>". Left: an "open the folder" button
 - "What's new": a section in the IDE linked to the site (and a page on jumphp.net), filled at each new feature (a
   changelog entry written with the feature: title, short text, picture or GIF, the version), shown once after an
   update, then reachable from Help; the site's page in the 14 languages. Make it part of the definition of done
@@ -271,8 +270,9 @@ transient (David). The executables stay behind Cloudflare. If it comes back: a c
 - done (2026-11-04, jumphp.net, deployed): the Studio list: badges clickable in AJAX (published -> not published with a warning popup, the
   directory, the stage in turn dev / beta / done), the thumbnail in the list (click: its settings; 📷: upload one, cut to 16:9; the
   project page has a Vignette panel with a reset), an unpublished project stays offline (project.suspended: the push webhook and the
-  IDE's sync leave it alone until the owner publishes again). Left: the same badges on the project page itself, a "published" filter,
-  unpublishing in the IDE / MCP (update_project), the old published files of an unpublished project are not deleted
+  IDE's sync leave it alone until the owner publishes again). Done (2026-11-05): the owner's badges on the project page, a published / not published filter in the Studio list, Publish > Settings > Take offline (the
+  MCP's update_project had `published`), the published files of an offline project are deleted (Studio + MCP).
+  Left: try it by hand
 - done (2026-11-03, JumPHP 0.5.6 / IDE 0.1.38): a project's progress set by its owner (`stage`: dev / beta / done; jumphp.net
   Studio, `update_project stage`, the IDE's Publish > Settings); "ready" is now shown as "published"
 - done (2026-11-03, JumPHP 0.5.6 / IDE 0.1.38): `/rc` (or `/remote-control`) in the IDE's Claude pane: the conversation goes on
