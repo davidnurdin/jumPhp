@@ -126,6 +126,20 @@ WKWebView; §16), apps drawn natively without HTML (JumPHP\Gui, §17), CLI apps 
 - in the long run: an IDE (a software, itself a JumPHP app) to develop every kind of app: the project, the code,
   run / test / package for each system, Claude inside
 
+## IDE: a "step by step" mode with diffs in the editor (asked by David, 2026-11-05)
+
+After a prompt asking for a feature, a mode where Claude works **step by step** and the IDE shows each change as a diff **directly in
+the editor, with the .php file open**:
+- what Claude removes in **red**, what it adds in **green** (inline in the editor, like the "Follow" marks but as a real diff of the step);
+- **Accept / Decline** on each step (and per hunk), with the possibility to **react in real time** (a message while it works, "not that way");
+  nothing is written for good before the answer, or it is written and a decline puts it back;
+- **rollback** of every step on its own (a step = one change set; each one kept, so any can be undone, not only the last);
+- the **whole conversation** visible beside the steps (which message led to which step), kept with the project (IA/HISTORY has the turns and
+  their actions with dates: the steps can be built from the same events);
+- ideas to start from: the Claude window's tool_use events (Edit / Write / MultiEdit) already carry the old and new text; `show_diff` of the IDE's
+  MCP tools and the Git window's per-hunk staging (`git.hunks`) are the pieces for the diff and for undoing a step; Claude Code's own
+  `--permission-prompt-tool` can hold an Edit until the user accepts (the IDE's permission dialog is where the Accept / Decline would sit).
+
 ## JumPHP IDE: the next features
 
 - to look into (David, 2026-11-05, not urgent): on his new PC `bin/jumphp run <game>` prints `amdgpu: unknown (family_id, chip_external_rev): (150, 193)`,
