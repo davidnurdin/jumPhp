@@ -126,11 +126,16 @@ games/<id>/
     screenshot (`bin/jumphp shot <game>`).
 
 12. **Keep a history of what you do** (the JumPHP IDE does it by itself for its Claude / OpenCode window; do it yourself when you
-    are launched any other way, e.g. Claude Code in a terminal): at the end of each piece of work, write
-    `IA/HISTORY/<CLAUDE|OPEN CODE>/<model>/<dd-mm-YYYY HH-MM-SS>/<what it was about>.md` **at the root of the project** (the request,
-    what you did, the files and commands, the result; no `:` in the folder name, Windows refuses it). `IA/` is **never sent to git**:
-    make sure `/IA/` is in the project's `.gitignore`, and tell the user once that this history lives on their computer only and is
-    lost if the folder or the computer is.
+    are launched any other way, e.g. Claude Code in a terminal), **at the root of the project, in `IA/HISTORY/`**, so that any AI can walk
+    through the whole folder and know what happened:
+    - `IA/HISTORY/INDEX.md`: one line per turn, oldest first (turn number, date, assistant, model, number of actions, result, request, folder);
+      the turn numbers only grow (`IA/HISTORY/.seq` holds the last one: 0001, 0002...);
+    - per turn, in `IA/HISTORY/<CLAUDE|OPEN CODE>/<model>/<dd-mm-YYYY HH-MM-SS>/` (no `:`, Windows refuses it):
+      `<turn>-<request>.md` (every message, the user's and yours, **with its date and time**) and a **separate file**
+      `<turn>-<request>.actions.md` with **every command / tool you ran, numbered in order** (`0007-001`, `0007-002`...), each with its
+      start and end time, the command itself, its **result** (the end of it when it is long) and whether it worked.
+    `IA/` is **never sent to git**: make sure `/IA/` is in the project's `.gitignore`, and tell the user once that this history lives on
+    their computer only and is lost if the folder or the computer is.
 
 ---
 
