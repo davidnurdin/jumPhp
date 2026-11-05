@@ -172,6 +172,7 @@ export class ClaudePanel {
 
   drop(c) {
     c.dispose();
+    clearInterval(c.watchScroll);
     this.convs = this.convs.filter((x) => x !== c);
     if (this.active === c) this.show(this.convs[this.convs.length - 1] || null);
     if (!this.convs.length) this.openConversation();
@@ -421,7 +422,24 @@ class Conversation {
     // the conversation stays at its end: when the window is shown again (it was hidden, its size 0), re-laid out, rebuilt (reopening the IDE,
     // a permission asked) it went back to the top; a reader who scrolled up is left where they are
     this.stick = true;
-    this.log.addEventListener('scroll', () => { if (this.log.clientHeight > 0) this.stick = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 80; });
+    // The browser puts a scrolled element back at the top when it is taken out of the page and put back (the window shown again after
+    // a question or a permission in a central dialog): that is not the reader scrolling up. Only a wheel, a touch, a key or the mouse
+    // (the scroll bar) in the last moments is: any other jump to the top is undone.
+    this.userAt = 0;
+    this.savedTop = 0;       // where the reader themselves left it (their own scrolling only)
+    for (const ev of ['wheel', 'touchstart', 'mousedown', 'keydown', 'pointerdown']) this.log.addEventListener(ev, () => { this.userAt = Date.now(); }, { passive: true });
+    this.log.addEventListener('scroll', () => {
+      if (this.log.clientHeight <= 0) return;
+      const top = this.log.scrollTop;
+      const byReader = Date.now() - this.userAt < 600;
+      if (!byReader && top < 4 && this.log.scrollHeight > this.log.clientHeight + 80 && (this.stick || this.savedTop > 80)) {
+        // thrown back to the top by itself: back to where the reader was (the end, or where they had scrolled to)
+        this.log.scrollTop = this.stick ? this.log.scrollHeight : this.savedTop;
+        return;
+      }
+      this.stick = this.log.scrollHeight - top - this.log.clientHeight < 80;
+      if (byReader) this.savedTop = top;
+    });
     // the content grows by itself (a tool's result, markdown, an image, the spinner moving): while the reader is at the bottom, follow it
     if (typeof MutationObserver !== 'undefined') {
       let pending = false;
@@ -431,7 +449,22 @@ class Conversation {
         requestAnimationFrame(() => { pending = false; if (this.stick && this.log.clientHeight > 0) this.log.scrollTop = this.log.scrollHeight; });
       }).observe(this.log, { childList: true, subtree: true, characterData: true });
     }
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (this.stick && this.log.clientHeight > 0) this.log.scrollTop = this.log.scrollHeight; }).observe(this.log);
+    // put back in the page (or shown again), the browser may set the position back to the top after this callback: pin the end now, next
+    // frame and shortly after (only while the reader is at the end, or was before it happened)
+    const pin = () => {
+      if (this.log.clientHeight <= 0) return;
+      if (this.stick) this.log.scrollTop = this.log.scrollHeight;
+      else if (this.savedTop > 80 && this.log.scrollTop < 4 && Date.now() - this.userAt > 600) this.log.scrollTop = this.savedTop;     // where they had scrolled to
+    };
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => { pin(); requestAnimationFrame(() => { pin(); setTimeout(pin, 150); }); }).observe(this.log);
+    }
+    // and a light watch while the window is open: whatever sets it back to the top (a dialog, a re-layout, a re-render), the reader's place is put back
+    this.watchScroll = setInterval(() => {
+      if (!this.log.isConnected) return;
+      const lost = this.log.clientHeight > 0 && this.log.scrollTop < 4 && this.log.scrollHeight > this.log.clientHeight + 80 && Date.now() - this.userAt > 600;
+      if (lost && (this.stick || this.savedTop > 80)) pin();
+    }, 300);
     this.plan = el('div.claude-plan', { hidden: true });
     this.input = el('textarea.input.claude-input', { rows: 3, placeholder: 'Ask Claude… (Enter to send, Shift+Enter: new line, @path: a file)',
       onkeydown: (e) => { if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); this.panel.cycleMode(); return; } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.send(); } } });
