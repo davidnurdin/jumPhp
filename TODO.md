@@ -262,8 +262,10 @@ the editor, with the .php file open**:
 - Reported on Windows (2026-11-02): `composer install` of a new project seemed to run forever. Found (2026-11-03, on
   GitHub's Windows, workflow ide-windows): the IDE could not start bin/jumphp at all on Windows (a bash script: nothing
   ran it), and before that it waited for Docker (up to 4 min while Docker Desktop starts). Fixed in IDE 0.1.30: bin/jumphp
-  and `sh -c` go through Git for Windows' bash, a stopped run ends its whole tree. Left: try it on a real PC with
-  Docker Desktop (GitHub's Windows has no Linux containers): the first `composer install` of a new project, Run, Test.
+  and `sh -c` go through Git for Windows' bash, a stopped run ends its whole tree. Tried for real (2026-11-05, David's Windows 10 in QEMU, WSL 2 + Ubuntu 24.04 + Docker 29 inside it, Git for Windows): `bin/jumphp test hello-world` from Git Bash
+  passes (composer install, the image build, php -l, the smoke test: 237 s). Two bugs found and fixed: Git for Windows' CRLF made `bin/jumphp` start with
+  `bash\r` (a `.gitattributes` forces LF), and Ubuntu's `docker.io` has no buildx (`unknown flag: --build-context`: `need_buildx` says what to install).
+  Left: the IDE's Run / Test / Terminal on that Windows, Docker Desktop itself.
 
 ## Release follow-ups (2026-11-04)
 
