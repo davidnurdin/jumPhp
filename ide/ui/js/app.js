@@ -2,7 +2,7 @@
 // the page), lays out the tool windows (Project, Commit, Structure / Run, Find, Problems, Git), and binds PhpStorm's
 // keyboard shortcuts to the IDE's actions.
 import { backend } from './backend.js';
-import { el, clear, icon, hydrateIcons, progressBar, menu, chooser, dialog, copyText, languageSelect, notify, notificationHistory, splitter, prefs, debounce, kbd, basename, timeAgo } from './ui.js';
+import { el, clear, icon, hydrateIcons, progressBar, menu, chooser, dialog, confirm, copyText, languageSelect, notify, notificationHistory, splitter, prefs, debounce, kbd, basename, timeAgo } from './ui.js';
 import { Editors, loadMonaco, monaco } from './editor.js';
 import { ProjectTree } from './tree.js';
 import { Plugins } from './plugins.js';
@@ -171,6 +171,11 @@ class App {
       prefs.set('repoHint:' + this.projectKey, true);
       notify('This project is on this computer only. Publish (or “Create its GitHub repository”) puts it on your GitHub account and on jumphp.net when you want.', 'info',
         { title: 'Local project', timeout: 0, actions: [{ label: 'Create its GitHub repository…', action: () => this.createRepository() }, { label: 'Later', action: () => null }] });
+    }
+    if (backend.kind === 'native' && info.needsPlayground && !prefs.get('playgroundHint:' + this.projectKey, false)) {
+      prefs.set('playgroundHint:' + this.projectKey, true);
+      notify('This project is on GitHub but not on jumphp.net: there is nothing to publish from here yet.', 'info',
+        { title: 'jumphp.net', timeout: 0, actions: [{ label: 'Put it on jumphp.net…', action: () => this.putOnPlayground() }, { label: 'Later', action: () => null }] });
     }
     setInterval(() => { if (document.visibilityState === 'visible') this.git.refresh(); }, 15000);
     window.addEventListener('focus', () => { this.git.refresh(); this.editors.reloadFromDisk(); this.tree.refresh(); });
@@ -349,7 +354,7 @@ class App {
     $('debugBtn').hidden = !this.debugger;
     $('stopBtn').hidden = !caps.run;
     $('previewBtn').hidden = !caps.preview;
-    $('publishBtn').hidden = !(backend.kind === 'native' && this.project.playground);
+    $('publishBtn').hidden = !(backend.kind === 'native' && (this.project.playground || this.project.needsPlayground || this.project.needsRepository));
     // a project shared with read rights only (the web IDE): said in the status bar, the files open read-only
     let mark = $('sbReadOnly');
     if (caps.readOnly && !mark) {
@@ -945,11 +950,27 @@ class App {
   async publish() {
     if (this.project.extension) { this.publishExtension(); return; }
     if (this.project.needsRepository) { this.createRepository(); return; }
+    if (this.project.needsPlayground) { this.putOnPlayground(); return; }
     const done = this.task('Publishing on jumphp.net…');
     try {
       const result = await backend.invoke('playground.publish');
       notify(result.message || 'Published', result.ok === false ? 'error' : 'success', { title: 'jumphp.net', actions: result.url ? [{ label: 'Open its page', action: () => this.openUrl(result.url) }] : [] });
     } catch (e) { notify(e.message, 'error', { title: 'Publish' }); } finally { done(); }
+  }
+
+  /**
+   * The project has its own GitHub repository but jumphp.net does not know it: it is imported there (not listed), then Publish works.
+   * (The repository made by "Create its GitHub repository" or by hand, without the import, left nothing to publish from the IDE.)
+   */
+  async putOnPlayground() {
+    if (!(await confirm('Put it on jumphp.net?', `This project is on GitHub (${this.project.repository}) but not on jumphp.net yet. jumphp.net takes the repository (not listed in the directory until you say so) and Publish works from then on.`, { ok: 'Put it on jumphp.net' }))) return;
+    const done = this.task('Putting the project on jumphp.net…');
+    try {
+      const r = await backend.invoke('project.putOnPlayground');
+      notify(`On jumphp.net as “${r.playground}”. Publish it now to make it playable.`, 'success', { title: 'jumphp.net', timeout: 0,
+        actions: [{ label: 'Reload the project', action: () => location.reload() }] });
+      setTimeout(() => location.reload(), 2500);
+    } catch (e) { notify(e.message, 'error', { title: 'jumphp.net', timeout: 0 }); } finally { done(); }
   }
 
   /** Its own public repository on the user's GitHub account, everything committed and pushed, then a jumphp.net project. */

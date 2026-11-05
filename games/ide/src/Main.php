@@ -350,6 +350,7 @@ final class Main implements AppMain
         $c['projects.create'] = fn (array $p) => (new Creator($this, $this->playground, $this->processes))->create($p);
         $c['playground.publish'] = fn () => $this->publish();
         $c['project.createRepository'] = fn (array $p) => $this->createRepository((string)($p['name'] ?? ''));
+        $c['project.putOnPlayground'] = fn () => $this->putOnPlayground();
         // the open project's page on jumphp.net (the jumphp.net tool window): settings, numbers, messages, downloads
         $api = fn (string $method, string $path = '', ?array $body = null) => $this->withSlug(fn (string $slug) =>
             self::deferred($this->playground->request($method, '/api/ide/projects/' . rawurlencode($slug) . $path, $body)));
@@ -623,6 +624,40 @@ final class Main implements AppMain
         return $this->info();
     }
 
+    /**
+     * A project that has its own GitHub repository (origin) but no jumphp.net project: jumphp.net imports the repository (not listed), the IDE
+     * keeps its slug, and Publish works from then on. What createRepository() does after making the repository.
+     */
+    private function putOnPlayground(): Deferred
+    {
+        if ($this->user() === null) {
+            return Deferred::rejected(new \RuntimeException('Sign in with jumphp.net first: it gives the IDE access to your GitHub account.'));
+        }
+        $info = $this->info();
+        $root = (string)$info['root'];
+        $repository = $info['repository'];
+        $module = $info['modules'][0] ?? null;
+        if ($repository === null) {
+            return Deferred::rejected(new \RuntimeException('This project has no GitHub repository yet: create it first.'));
+        }
+        if ($info['playground'] !== null) {
+            return Deferred::resolved(['playground' => $info['playground']]);
+        }
+        if ($module === null || $info['extension'] !== null) {
+            return Deferred::rejected(new \RuntimeException('This kind of project is not published on jumphp.net (an extension goes to Packagist: Publish extension).'));
+        }
+        $kind = match ($module['kind'] ?? 'game') { 'app' => 'desktop', 'cli' => 'cli', 'gui' => 'gui', 'plugin' => null, default => 'original' };
+        if ($kind === null) {
+            return Deferred::rejected(new \RuntimeException('An IDE plugin is not published on jumphp.net: Tools > Plugins > Publish.'));
+        }
+        $login = preg_replace('/[^a-z0-9]+/', '-', strtolower((string)($this->user()['login'] ?? 'me'))) ?: 'me';
+        return $this->importAs((string)$repository, [(string)$module['id'], $module['id'] . '-' . $login, $module['id'] . '-2'], $kind)
+            ->then(function (array $project) use ($root) {
+                $this->saveProjectSettings($root, ['slug' => (string)$project['slug'], 'account' => (string)($this->session['user']['login'] ?? '')]);
+                return ['playground' => (string)$project['slug'], 'url' => $project['page'] ?? $project['url'] ?? null];
+            });
+    }
+
     /** @return array<string, mixed> */
     private function info(): array
     {
@@ -636,6 +671,11 @@ final class Main implements AppMain
         $info['needsRepository'] = $info['repository'] === null && is_file($info['root'] . '/bin/jumphp')
             && (is_file($info['root'] . '/' . \JumPHP\Ide\Project\JumphpUpdater::RECORD) || self::remote((string)$info['root'], 'jumphp') !== null
                 || !is_dir($info['root'] . '/.git'));
+        // it has its own GitHub repository but jumphp.net does not know it yet (the repository was made without the import, or the import failed):
+        // nothing to publish from the IDE until it is put on jumphp.net
+        $module = $info['modules'][0] ?? null;
+        $info['needsPlayground'] = $info['repository'] !== null && $info['playground'] === null && $info['extension'] === null
+            && $module !== null && ($module['kind'] ?? 'game') !== 'plugin';
         return $info;
     }
 
@@ -759,7 +799,18 @@ final class Main implements AppMain
     /** The engine extension a project holds (extensions/<id>/composer.json of type jumphp-extension), or null. @return array{id: string, dir: string, name: string, description: string}|null */
     private function extensionOf(string $root): ?array
     {
+        // JumPHP's own extensions (particles, physics...) come with an older project's copy of the framework: they are listed in
+        // tools/project-clean.list (`rm extensions/<id>`), and they do not make the project an extension project (it then had no Publish at all)
+        $bundled = ['collision', 'dialogue', 'tiles', 'effects', 'particles', 'physics', 'shorts'];
+        foreach (is_file("$root/tools/project-clean.list") ? (file("$root/tools/project-clean.list", FILE_IGNORE_NEW_LINES) ?: []) : [] as $line) {
+            if (preg_match('#^rm extensions/([A-Za-z0-9_-]+)\s*$#', $line, $m)) {
+                $bundled[] = $m[1];
+            }
+        }
         foreach (glob("$root/extensions/*/composer.json") ?: [] as $file) {
+            if (in_array(basename(dirname($file)), $bundled, true)) {
+                continue;
+            }
             $json = json_decode((string)file_get_contents($file), true);
             if (is_array($json) && ($json['type'] ?? '') === 'jumphp-extension') {
                 $dir = dirname($file);
