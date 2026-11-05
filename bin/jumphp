@@ -27,11 +27,23 @@ if [ -n "${MSYSTEM:-}" ] && command -v cygpath >/dev/null 2>&1; then
     fi
     command docker "${args[@]}"
   }
-  # curl is a Windows program there: the files it writes (mktemp's /tmp/...) as Windows paths
+  # curl is a Windows program there: the files it writes (mktemp's /tmp/...) as Windows paths. Only the argument that
+  # follows an output option (-o, --output, -D, --dump-header, -c, --cookie-jar) is a file: a URL path or a value given to
+  # another option (--data /x) is never touched
   curl() {
-    local args=() a
+    local args=() a file=0
     for a in "$@"; do
-      if [[ "$a" == /* && -d "$(dirname "$a")" ]]; then args+=("$(cygpath -m "$a")"); else args+=("$a"); fi
+      if [ "$file" = 1 ]; then
+        file=0
+        if [[ "$a" == /* && -d "$(dirname "$a")" ]]; then a="$(cygpath -m "$a")"; fi
+      else
+        case "$a" in
+          -o|--output|-D|--dump-header|-c|--cookie-jar) file=1 ;;
+          --output=/*|--dump-header=/*|--cookie-jar=/*)
+            if [[ -d "$(dirname "${a#*=}")" ]]; then a="${a%%=*}=$(cygpath -m "${a#*=}")"; fi ;;
+        esac
+      fi
+      args+=("$a")
     done
     command curl "${args[@]}"
   }
