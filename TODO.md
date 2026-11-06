@@ -275,7 +275,7 @@ the editor, with the .php file open**:
 - iOS app of a desktop (HTML) app: done (2026-11-04): the link needed `-framework CoreGraphics` (tools/apple/build.sh); run 41907004407 on
   hello-desktop passes and the simulator shot shows the app with PHP answering. Left: the HTML menu bar sits under the notch / status bar
   (use `env(safe-area-inset-top)` in jumphp-app.js's bar on phones), try the .ipa on a real iPhone (needs the Apple account)
-- jumphp2installer 0.2.9: released (2026-11-04, the workflow re-run): the "start with the computer" box should show now; check it in an installer
+- jumphp2installer 0.2.9: released; checked 2026-11-06: an installer made for an app with app.autostart has the box (install.yaml: "Start <app> with the computer"); not yet seen on screen in a running installer
 
 ## jumphp.net: big downloads, to watch
 
