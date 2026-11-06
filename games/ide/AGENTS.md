@@ -23,3 +23,7 @@ The installed IDE updates itself: `src/SelfUpdate.php` (checks `installer/update
 `updateState()` in `ide/ui/js/app.js`). A release = bump game.yaml `version`, then `tools/release.sh "notes"` (never
 by hand: update.json must be signed with `~/.jumphp/keys/ide-update.pem` and pushed only once the GitHub release files
 answer). Tests set `JUMPHP_IDE_UPDATES=0` so nothing reaches GitHub.
+
+- `games/ide/tools/ui-claude-check.sh` plays the Claude window for real (the IDE on a virtual screen, a stand-in `claude`): mode changes keep the session
+  (`--resume`), `/compact` at 85 %, IA/HISTORY (conversation + `.actions.md`), the window stays where the reader was after a dialog, the permission
+  dialog's duration / scope. Run it after touching `ide/ui/js/claude.js`, `agent.js` or `ide/src/Claude/`.

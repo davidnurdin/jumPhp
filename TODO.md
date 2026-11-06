@@ -126,6 +126,9 @@ WKWebView; §16), apps drawn natively without HTML (JumPHP\Gui, §17), CLI apps 
 - in the long run: an IDE (a software, itself a JumPHP app) to develop every kind of app: the project, the code,
   run / test / package for each system, Claude inside
 
+Done (2026-11-06): the Claude window is checked for real by `games/ide/tools/ui-claude-check.sh` (modes, /compact, IA/HISTORY, scrolling, permission dialog). The other
+"Not tried in the GUI" items of this list are still to play the same way (the page's `window.jumphpIde` + `shot.sh`).
+
 ## IDE: a "step by step" mode with diffs in the editor (asked by David, 2026-11-05)
 
 After a prompt asking for a feature, a mode where Claude works **step by step** and the IDE shows each change as a diff **directly in
