@@ -127,7 +127,7 @@ WKWebView; §16), apps drawn natively without HTML (JumPHP\Gui, §17), CLI apps 
   run / test / package for each system, Claude inside
 
 Done (2026-11-06): the Claude window is checked for real by `games/ide/tools/ui-claude-check.sh` (modes, /compact, IA/HISTORY, scrolling, permission dialog). The other
-"Not tried in the GUI" items of this list are still to play the same way (the page's `window.jumphpIde` + `shot.sh`).
+Also `games/ide/tools/ui-ide-check.sh` (2026-11-06): the 10 tool windows open without a JS error, "Sign in again" on a revoked token. The other "Not tried in the GUI" items of this list are still to play the same way (the page's `window.jumphpIde` + `shot.sh`).
 
 ## IDE: a "step by step" mode with diffs in the editor (asked by David, 2026-11-05)
 
