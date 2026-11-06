@@ -2,7 +2,7 @@
 game:
   id: ide
   title: "JumPHP IDE"
-  version: 0.1.62
+  version: 0.1.63
   description: "An IDE for PHP games and apps (JumPHP): code intelligence, Git, run and tests, visual HTML editor."
   lang: en
   ui: webview

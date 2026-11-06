@@ -65,6 +65,7 @@ JUMPHP_GAME="${JUMPHP_APP:-${JUMPHP_GAME:-}}"
 if jumphp_wsl_wanted; then jumphp_wsl_exec "$(pwd -W 2>/dev/null || pwd)" "$(cd "$CALLER_DIR" && { pwd -W 2>/dev/null || pwd; })" "$@"; fi
 
 DESKTOP_IMAGE="${JUMPHP_DESKTOP_IMAGE:-jumphp/desktop:dev}"
+DESKTOP_REV=4     # the runtime image's revision (docker/desktop/Dockerfile LABEL jumphp.rev): a changed one rebuilds it (2: xclip / wl-clipboard, the apps' copy and paste; 3: Mesa 25 from backports, 4: + Vulkan drivers: recent GPUs instead of llvmpipe)
 XDEBUG_IMAGE="${JUMPHP_XDEBUG_IMAGE:-jumphp/desktop-xdebug:dev}"
 # runtime "async" (game.yaml `runtime: async`): PHP 8.6 ZTS + TrueAsync (threads, coroutines)
 ASYNC_IMAGE="${JUMPHP_ASYNC_IMAGE:-jumphp/desktop-async:dev}"
@@ -298,7 +299,7 @@ project_runtime() {
 runtime_image() { [ "$(project_runtime "$1")" = async ] && echo "$ASYNC_IMAGE" || echo "$DESKTOP_IMAGE"; }
 
 ensure_desktop_image() {
-  docker image inspect "$DESKTOP_IMAGE" >/dev/null 2>&1 || { need_buildx; say "building $DESKTOP_IMAGE (first time, ~3 min)"; docker build -t "$DESKTOP_IMAGE" --build-context ext=docker/ext docker/desktop; }
+  [ "$(docker image inspect -f '{{index .Config.Labels "jumphp.rev"}}' "$DESKTOP_IMAGE" 2>/dev/null)" = "$DESKTOP_REV" ] || { need_buildx; say "building $DESKTOP_IMAGE (the first time, or a newer runtime: ~3 min)"; docker build -t "$DESKTOP_IMAGE" --build-context ext=docker/ext docker/desktop; }
 }
 
 # JUMPHP_LIVE=1: the headless runs write their current frame to var/live/frame.png (the Claude Code pane
@@ -1185,6 +1186,15 @@ cmd_run() {
       local gid; gid="$(getent group "$grp" | cut -d: -f3 || true)"
       [ -n "$gid" ] && flags+=(--group-add "$gid")
     done
+    # A recent AMD GPU (RDNA 3.5: Strix Halo / Strix Point, gfx1150 and above) is unknown to the image's LLVM 15: radeonsi bails out and the
+    # window is drawn by the CPU (a big window lags). OpenGL over Vulkan (zink + RADV, no LLVM) uses the GPU: ~60 -> ~100 fps seen on gfx1151.
+    # JUMPHP_MESA_DRIVER=<driver> forces another driver (radeonsi, iris, llvmpipe...), also in .env.
+    local gfx; gfx="$(cat /sys/class/kfd/kfd/topology/nodes/*/properties 2>/dev/null | sed -n 's/^gfx_target_version //p' | sort -n | tail -1)"
+    if [ -n "${JUMPHP_MESA_DRIVER:-}" ]; then
+      flags+=(-e "MESA_LOADER_DRIVER_OVERRIDE=$JUMPHP_MESA_DRIVER")
+    elif [ "${gfx:-0}" -ge 110500 ] 2>/dev/null; then
+      flags+=(-e MESA_LOADER_DRIVER_OVERRIDE=zink)
+    fi
   fi
   if is_hybrid "${1:-}"; then run_game_hybrid "$dir" "${flags[@]}"; return; fi
   php_run "$dir" "${flags[@]}" -- php app.php

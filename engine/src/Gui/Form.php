@@ -206,6 +206,11 @@ abstract class Form extends AbstractScene
         $this->overlay = $widget;
     }
 
+    public function viewWidth(): float
+    {
+        return $this->width;
+    }
+
     public function viewHeight(): float
     {
         return $this->height;
@@ -419,6 +424,7 @@ abstract class Form extends AbstractScene
         $p->down = $mouse->isPressed(1);
         $p->up = $mouse->isReleased(1);
         $p->held = $mouse->isHeld(1);
+        $p->right = $mouse->isPressed(3);
         $p->wheel = $mouse->wheelY;
         $mods = (int)\SDL_GetModState();
         $p->shift = ($mods & 3) !== 0;
@@ -496,15 +502,22 @@ abstract class Form extends AbstractScene
                 $target->hovered = true;
             }
         }
-        if ($this->overlay instanceof ComboBox && $target === $this->overlay && !$p->held) {
+        if ($this->overlay instanceof Overlay && $target === $this->overlay && !$p->held) {
             $this->overlay->hoverAt($this->local($p, $this->overlay)->y);
         }
 
+        if ($p->right && $target instanceof Overlay && method_exists($target, 'openMenu') && $target->isEnabled()) {
+            if ($this->overlay instanceof Overlay && $this->overlay !== $target) {
+                $this->overlay->close();
+            }
+            $this->setFocus($target);
+            $target->openMenu($p->x, $p->y);
+        }
         if ($p->down) {
             $this->doubleArmed = $this->clock - $this->lastDown[0] < 0.4 && abs($p->x - $this->lastDown[1]) < 8 && abs($p->y - $this->lastDown[2]) < 8;
             $this->lastDown = [$this->clock, $p->x, $p->y];
             $this->pressFrom = [$p->x, $p->y];
-            if ($this->overlay !== null && $target !== $this->overlay && $this->overlay instanceof ComboBox) {
+            if ($this->overlay !== null && $target !== $this->overlay && $this->overlay instanceof Overlay) {
                 $this->overlay->close();
             }
             $this->pressedWidget = $target;
@@ -618,27 +631,6 @@ abstract class Form extends AbstractScene
     {
         if ($p->keys === [] && $p->text === []) {
             return;
-        }
-        if ($p->ctrl && $this->focus instanceof TextBox) {
-            $box = $this->focus;
-            if (in_array(ord('v'), $p->keys, true)) {
-                try {
-                    Clipboard::paste()->then(function (mixed $text) use ($box): void {
-                        $insert = new Pointer();
-                        $insert->text = mb_str_split(str_replace(["\r\n", "\r"], "\n", (string)$text)) ?: [];
-                        $box->keys($insert);
-                    });
-                } catch (\Throwable) {
-                }
-                return;
-            }
-            if (in_array(ord('c'), $p->keys, true) && !$box->props['password']) {
-                try {
-                    Clipboard::copy((string)$box->props['text']);
-                } catch (\Throwable) {
-                }
-                return;
-            }
         }
         $used = $this->focus?->keys($p) ?? false;
         if ($used) {
