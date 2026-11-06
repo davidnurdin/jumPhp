@@ -27,6 +27,12 @@ say() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ -n "$VERSION" ] || die "no version in $DIR/config/game.yaml"
+# the News (jumphp.net/nouveautes, the IDE's News tab) must say what this version brings: an entry with 'ide' => this version,
+# in jumphp-playground src/Service/WhatsNew.php, with its translations in the 14 languages (set NEWS_SKIP=1 to release without)
+PLAYGROUND="${JUMPHP_PLAYGROUND:-$HOME/Projets/jumphp-playground}"
+if [ -z "${NEWS_SKIP:-}" ] && [ -f "$PLAYGROUND/src/Service/WhatsNew.php" ] && ! grep -q "'ide' => '$VERSION'" "$PLAYGROUND/src/Service/WhatsNew.php"; then
+  die "no News entry for IDE $VERSION in $PLAYGROUND/src/Service/WhatsNew.php: add it (14 languages), deploy jumphp.net, then release (NEWS_SKIP=1 to skip)"
+fi
 command -v gh >/dev/null || die "gh (GitHub CLI) is needed"
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || die "release from main"
 published="$(sed -nE 's/.*"version": *"([^"]+)".*/\1/p' "$DIR/installer/version.json" 2>/dev/null || true)"
