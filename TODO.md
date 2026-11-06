@@ -211,7 +211,7 @@ the editor, with the .php file open**:
   on a CLI app's commands, with remembered arguments (the two items below are the same work)
 - done (2026-11-05, not released): the Logs window (View > Logs, Alt+F11): the IDE's own events, the programs it runs (bin/jumphp, Docker, git,
   Claude, OpenCode), filters (level, source, text), Pause / follow, Copy, a rotating file ide.log for bug reports (docs/ide.md "Logs").
-  Done (2026-11-05): a run's output and end in the Logs (source "run"), the plugins' errors under "plugin <name>". Left: an "open the folder" button
+  Done (2026-11-05): a run's output and end in the Logs (source "run"), the plugins' errors under "plugin <name>". Done (2026-11-06): the Logs window's folder button copies the path and offers "Show in the folder" (native.reveal)
 - "What's new": a section in the IDE linked to the site (and a page on jumphp.net), filled at each new feature (a
   changelog entry written with the feature: title, short text, picture or GIF, the version), shown once after an
   update, then reachable from Help; the site's page in the 14 languages. Make it part of the definition of done
@@ -222,8 +222,7 @@ the editor, with the .php file open**:
   the app prints plain text, the screen's code never runs) because ide/ui/js/run.js only used the Terminal when no env was given. Fixed:
   the env goes in front of the command line in the Terminal. NOT tried in the IDE itself yet: Debug a CLI app, break in src/Ui
 - Run / Debug icons on the line: done (2026-11-04, not tried in the IDE yet): ide/ui/js/gutter-run.js puts a ▶ in the gutter on every
-  `#[AsCommand(name: ...)]` line of a CLI app (menu: Run, Debug, Arguments… remembered per command, run in the Terminal). Left: the same on test
-  methods and on a game's / app's entry point
+  `#[AsCommand(name: ...)]` line of a CLI app (menu: Run, Debug, Arguments… remembered per command, run in the Terminal). Done (2026-11-06): the same ▶ on every `testXxx` method of a game's / app's tests/*Test.php (`bin/jumphp test <id> <file> <method>` = phpunit --filter). Left: the same on a game's / app's entry point
 
 - the debugger, what is left (done in IDE 0.1.13 and 0.1.31: Xdebug, breakpoints with conditions, the Debug window,
   steps, watches, Run to Cursor, a variable's new value, stop at exceptions, Claude's debug_* tools in the IDE and in a
@@ -273,8 +272,7 @@ the editor, with the .php file open**:
 ## Release follow-ups (2026-11-04)
 
 - iOS app of a desktop (HTML) app: done (2026-11-04): the link needed `-framework CoreGraphics` (tools/apple/build.sh); run 41907004407 on
-  hello-desktop passes and the simulator shot shows the app with PHP answering. Left: the HTML menu bar sits under the notch / status bar
-  (use `env(safe-area-inset-top)` in jumphp-app.js's bar on phones), try the .ipa on a real iPhone (needs the Apple account)
+  hello-desktop passes and the simulator shot shows the app with PHP answering. Done (2026-11-06): jumphp-app.js pads #jumphp-app with the safe-area insets (viewport-fit=cover), so the bar is under neither. Left: try the .ipa on a real iPhone (needs the Apple account)
 - jumphp2installer 0.2.9: released; checked 2026-11-06: an installer made for an app with app.autostart has the box (install.yaml: "Start <app> with the computer"); not yet seen on screen in a running installer
 
 ## jumphp.net: big downloads, to watch

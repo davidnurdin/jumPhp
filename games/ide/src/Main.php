@@ -427,6 +427,14 @@ final class Main implements AppMain
             Shell::openUrl($url);
             return true;
         };
+        // shows a file or folder in the system's file manager (the Logs window's folder button...): only what exists
+        $c['native.reveal'] = function (array $p): bool {
+            $path = (string)($p['path'] ?? '');
+            if ($path === '' || !file_exists($path)) {
+                throw new \InvalidArgumentException('not an existing file or folder');
+            }
+            return Shell::reveal(realpath($path) ?: $path);
+        };
     }
 
     // session ----------------------------------------------------------------------------------------------

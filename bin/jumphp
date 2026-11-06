@@ -1216,13 +1216,13 @@ cmd_test() {
   local dir; dir="$(project_dir "$target")"
   ensure_vendor "$dir"
   live_announce
-  # one test file (the IDE's Play on a test): only its PHPUnit tests
+  # one test file (the IDE's Play on a test): only its PHPUnit tests; a third argument = one test method (--filter)
   if [ -n "${2:-}" ]; then
     local only="${2#"$dir"/}"
     [ -f "$ROOT/$dir/$only" ] || die "no test file $dir/$only"
     ensure_engine_tools
     say "$dir: phpunit $only"
-    php_run "$dir" -e SDL_VIDEODRIVER=dummy -e SDL_AUDIODRIVER=dummy -- /workspace/engine/vendor/bin/phpunit --bootstrap vendor/autoload.php --testdox "$only"
+    php_run "$dir" -e SDL_VIDEODRIVER=dummy -e SDL_AUDIODRIVER=dummy -- /workspace/engine/vendor/bin/phpunit --bootstrap vendor/autoload.php --testdox ${3:+--filter "$3"} "$only"
     return
   fi
   [ -d "$ROOT/$dir/tests" ] && ensure_engine_tools
