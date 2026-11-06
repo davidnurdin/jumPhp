@@ -65,4 +65,4 @@ Le pont : `docker/tcpbridge` du dépôt jumphp-playground (service `tcpbridge`, 
 
 La section « Pont TCP » de l'Administration se rafraîchit toute seule (2 secondes, sauf onglet caché ou champ en cours de saisie) :
 connexions ouvertes, débit, demandes de connexion (**l'application qui demande**, la cible, la réponse : ticket donné ou refusé et pourquoi),
-journal du pont (chaque ligne nomme l'application, même pour un refus). UDP et ICMP : à venir (TODO.md), ils apparaîtront ici avec leur portée.
+journal du pont, le plus récent en haut (chaque ligne nomme l'application, même pour un refus). UDP et ICMP : à venir (TODO.md), ils apparaîtront ici avec leur portée.
