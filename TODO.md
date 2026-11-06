@@ -16,9 +16,12 @@ Worker, its network the bridge in raw mode). docs/tcp.md, docs/ssh-wasm.md.
   game servers, ping / traceroute; ICMP needs raw sockets or `ping` on the bridge host, so a tight allow list and rate limit), the
   engine side `$engine->udp()` (datagram events) and `$engine->icmp()->ping($host)`, admin approval per scope like tcp / ssh,
   the bridge's stats and cut for them too.
-- SSH: known_hosts kept by the application from the `knownHosts` event, `ssh -L` / `-D` style forwards (several connections in
-  one ssh.wasm session instead of one worker per connection), keyboard-interactive prompts, agent forwarding from a page's key store.
-- Bridge: persistent block lists, per-application bandwidth quotas, alerts to the administrator (notification) on abuse.
+- SSH, left: `ssh -L` / `-D` style forwards (several connections in one ssh.wasm session instead of one worker per connection: ControlMaster needs unix
+  sockets, so a multiplexing layer of our own), agent forwarding from a page's key store. Done: known_hosts kept by the application (the `knownHosts`
+  event + `Endpoint::browserSsh()` in jumphpsql), keyboard-interactive and password / passphrase prompts answered from the application's secret.
+- Bridge, done: persistent blocks and totals (TCP_STATE_FILE), per-application bandwidth quota (TCP_QUOTA_MB_PER_HOUR, over it = blocked 15 min), alerts
+  to the administrator (the bell + the Administration page). Left: quotas per address and per account, alert mails / webhooks, a history of
+  totals by day.
 
 ## Desktop apps (Tauri): the next targets
 
