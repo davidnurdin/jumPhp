@@ -2,7 +2,7 @@
 // the page), lays out the tool windows (Project, Commit, Structure / Run, Find, Problems, Git), and binds PhpStorm's
 // keyboard shortcuts to the IDE's actions.
 import { backend } from './backend.js';
-import { el, clear, icon, hydrateIcons, progressBar, menu, chooser, dialog, confirm, copyText, languageSelect, notify, notificationHistory, splitter, prefs, debounce, kbd, basename, timeAgo } from './ui.js';
+import { t, el, clear, icon, hydrateIcons, progressBar, menu, chooser, dialog, confirm, copyText, languageSelect, notify, notificationHistory, splitter, prefs, debounce, kbd, basename, timeAgo } from './ui.js';
 import { Editors, loadMonaco, monaco } from './editor.js';
 import { ProjectTree } from './tree.js';
 import { Plugins } from './plugins.js';
@@ -225,7 +225,7 @@ class App {
     clear(left);
     clear(right);
     const button = (tool) => {
-      const b = el('button', { title: `${tool.label} (${kbd(tool.key)})`, dataset: { tool: tool.id }, onclick: () => this.toggleTool(tool.id) }, icon(tool.icon));
+      const b = el('button', { title: `${t(tool.label)} (${kbd(tool.key)})`, dataset: { tool: tool.id }, onclick: () => this.toggleTool(tool.id) }, icon(tool.icon));
       tool.button = b;
       b.classList.toggle('on', this.open?.[tool.side] === tool.id);
       return b;
@@ -275,7 +275,7 @@ class App {
     if (id === 'commit') {
       panel.append(node);
     } else {
-      tool.header = el('div.tw-header', {}, el('span.tw-title', {}, typeof view.title === 'function' ? view.title() : tool.label),
+      tool.header = el('div.tw-header', {}, el('span.tw-title', {}, typeof view.title === 'function' ? view.title() : t(tool.label)),
         view.headerExtra ? view.headerExtra() : null, el('span.tw-spacer'), el('div.tw-actions', {}, ...(view.actions ? view.actions() : []),
           el('button', { title: 'Hide', onclick: () => this.closeSide(tool.side) }, icon('minus'))));
       panel.append(tool.header, el('div.tw-body', {}, node));
