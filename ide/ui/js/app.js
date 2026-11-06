@@ -973,13 +973,26 @@ class App {
     } catch (e) { this.githubError(e, 'jumphp.net', () => this.putOnPlayground()); } finally { done(); }
   }
 
-  /** An error of jumphp.net / GitHub; a refused (revoked) GitHub token gets a "Sign in again" button, then `retry`. */
+  /**
+   * An error of jumphp.net / GitHub as a notification with buttons: the ones the server attached (`e.actions`: login = sign in again then `retry`,
+   * retry, open = a url), else "Sign in again" when the message is about a refused token / an ended session.
+   */
   githubError(e, title, retry) {
-    if (/bad credentials|refuses the saved token|refused the token saved/i.test(e.message)) {
-      notify(e.message, 'error', { title, timeout: 0, actions: [{ label: 'Sign in again', action: () => backend.invoke('session.login', { another: false })
-        .then(() => { notify('Signed in again.', 'success', { title }); retry(); })
-        .catch((err) => !/cancel/i.test(err.message) && notify(err.message, 'error', { title: 'Sign in' })) }] });
-    } else notify(e.message, 'error', { title, timeout: title === 'Publish' ? undefined : 0 });
+    let actions = Array.isArray(e.actions) ? e.actions : [];
+    if (!actions.length && /bad credentials|refuses the saved token|refused the token saved|sign in again|session has ended|sign in with jumphp\.net first/i.test(e.message)) {
+      actions = [{ action: 'login', label: 'Sign in again' }];
+    }
+    const buttons = actions.map((a) => ({ label: a.label || a.action, action: () => {
+      if (a.action === 'login') {
+        return backend.invoke('session.login', { another: false })
+          .then(() => { notify('Signed in again.', 'success', { title }); retry(); })
+          .catch((err) => !/cancel/i.test(err.message) && notify(err.message, 'error', { title: 'Sign in' }));
+      }
+      if (a.action === 'open' && a.url) return this.openUrl(a.url);
+      if (a.action === 'retry') return retry();
+      return null;
+    } }));
+    notify(e.message, 'error', { title, timeout: buttons.length || title !== 'Publish' ? 0 : undefined, actions: buttons });
   }
 
   /** Its own public repository on the user's GitHub account, everything committed and pushed, then a jumphp.net project. */
@@ -999,7 +1012,7 @@ class App {
             { title: 'GitHub', timeout: 0, actions: [{ label: 'Open the repository', action: () => this.openUrl(r.url) }, { label: 'Reload the project', action: () => location.reload() }] });
         } catch (e) {
           // GitHub refused the token jumphp.net kept (revoked / expired): sign in again, then the same dialog
-          if (/bad credentials|refuses the saved token|refused the token saved/i.test(e.message)) {
+          if (/bad credentials|refuses the saved token|refused the token saved|sign in again|session has ended|sign in with jumphp\.net first/i.test(e.message)) {
             notify(e.message, 'error', { title: 'GitHub', timeout: 0, actions: [{ label: 'Sign in again', action: () => backend.invoke('session.login', { another: false })
               .then(() => { notify('Signed in again.', 'success', { title: 'GitHub' }); this.createRepository(); })
               .catch((err) => !/cancel/i.test(err.message) && notify(err.message, 'error', { title: 'Sign in' })) }] });

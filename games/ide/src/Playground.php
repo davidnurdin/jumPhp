@@ -110,10 +110,12 @@ final class Playground
             $data = $response->json();
             if (!$response->ok()) {
                 $message = is_array($data) && isset($data['error']) ? (string)$data['error'] : "jumphp.net answered HTTP $response->status";
-                if ($response->status === 401) {
+                if ($response->status === 401 && !str_contains($message, 'GitHub')) {
                     $message = 'Your jumphp.net session has ended: sign in again.';
                 }
-                $out->settle(null, new PlaygroundException($message, $response->status));
+                // the server may attach buttons to its error: [{action: login|retry|open, label, url?}] (shown by the IDE's notification)
+                $actions = is_array($data) && is_array($data['actions'] ?? null) ? $data['actions'] : [];
+                $out->settle(null, new PlaygroundException($actions === [] ? $message : $message . "\n[[actions:" . json_encode($actions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ']]', $response->status));
                 return;
             }
             $out->settle($data);
