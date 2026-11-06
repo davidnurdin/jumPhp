@@ -192,3 +192,9 @@ text is blurred whatever the program: use the screen's own resolution and the DP
 The runtime image has Mesa 25 (bookworm-backports) and the Vulkan drivers, and the host's `/dev/dri` is passed. A recent AMD GPU (gfx1150 and above, e.g. Strix Halo)
 is unknown to the image's LLVM: `bin/jumphp run` then sets `MESA_LOADER_DRIVER_OVERRIDE=zink` (OpenGL over Vulkan) so that the GPU draws, not the CPU (a big
 window lagged). `JUMPHP_MESA_DRIVER=<driver>` (also in `.env`) forces another driver: `radeonsi`, `iris`, `llvmpipe` (the CPU)...
+
+## Choisir un fichier du visiteur dans le navigateur
+
+`JumPHP\Native\FilePicker::open()` marche dans le navigateur (`Native::supports('open')`) : appelé depuis un clic, il ouvre le sélecteur de fichier du système,
+écrit le fichier choisi dans la mémoire du moteur (`/tmp/jumphp-picked/<nom>`) et rend ce chemin ; lisez-le, gardez ce qu'il faut, supprimez-le. Dossier et
+« enregistrer sous » : pas dans le navigateur. Exemple : le choix de la clé SSH de `jumphpsql`. Une application (`kind: gui`) démarre sans l'écran « click / tap to play ».
