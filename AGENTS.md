@@ -987,7 +987,8 @@ What the playground publishes and how:
 - a game without a picture of its own is photographed by the playground (its screen, in a browser);
 - the game's page `/<game>/play`: a game WITHOUT a web site of its own goes fullscreen at the first click (`?fullscreen=1` in the frame's address; the engine page does it, a game with a site keeps its own page and play button), an APPLICATION (project.yaml `kind: gui | cli | app`, `view: window`, or `ui: webview`) starts at once, with no "click / tap to play" screen (the page gets `kind` / `view` from game.json);
 - every published game / application has an **Install** menu: the PWA (the browser's prompt, or how to do it: Chrome / Edge, iPhone, Firefox), the native installs it offers (the IDE's executables and installer, the files of the repository's newest GitHub release: `.exe` `.msi` `.dmg` `.AppImage` `.deb` `.apk`...), Google Play when `android_package` is set, and the GitHub releases;
-- never put the MCP token or any secret in the repository.
+- never put the MCP token or any secret in the repository;
+- the **administrator** (the GitHub account `User::ADMIN_GITHUB_ID`) has an Administration page on the playground (docs/admin.md): TCP / SSH approvals, the TCP bridge live (connections, bandwidth, who asks, log newest first, alerts, cut / block), every project (status, directory, stage, delete) and every account (ban, unban, delete).
 
 ### One executable (Linux, Windows)
 
