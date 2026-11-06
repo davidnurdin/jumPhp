@@ -25,3 +25,15 @@ $c->write($octets);
 
 Le pont : `docker/tcpbridge` du dépôt jumphp-playground (service `tcpbridge`, réseau à part, route `/tcp` du Caddy).
 `project.yaml` : `tcp_ticket_url` (défaut `https://jumphp.net/api/tcp/ticket`).
+
+## À sauvegarder (administrateur du site)
+
+- **Le droit d'administrateur ne se perd pas avec un fichier** : il est lié à ton compte GitHub (`User::ADMIN_GITHUB_ID` = 50957749, l'id,
+  pas le login : un login renommé et repris par un autre ne donne rien). Garde l'accès à ce compte GitHub (2FA, codes de secours).
+- **`TOKEN_KEY` (deploy/.env sur le serveur, `/mimichatPROD/jumphp/deploy/.env`) : à sauvegarder absolument, hors du serveur.** Elle sert à
+  chiffrer les jetons GitHub et les clés privées des applications, et la clé de signature de la plateforme en est dérivée. Perdue ou changée :
+  les jetons ne se déchiffrent plus (tout le monde doit se reconnecter), les clés des applications sont perdues et toutes les autorisations TCP
+  deviennent invalides (à redemander et réautoriser).
+- **La base de données** (`db`, volume `db`, table `tcp_grant` : état des demandes, clés publiques, clés privées chiffrées) : sauvegarde
+  régulière (`mysqldump`). Sans elle, les autorisations sont à refaire.
+- Le reste (`APP_SECRET`, `GITHUB_CLIENT_SECRET`, `DB_PASSWORD`...) est dans le même `deploy/.env`: sauvegarde-le en entier, jamais dans git.
