@@ -945,7 +945,7 @@ final class Main implements AppMain
     {
         $slug = array_shift($slugs);
         return self::deferred($this->playground->import(['repository' => $repository, 'slug' => $slug, 'kind' => $kind]))
-            ->then(null, fn (\Throwable $e) => $slugs === [] ? throw $e : $this->importAs($repository, $slugs, $kind));
+            ->then(null, fn (\Throwable $e) => $slugs === [] || preg_match('/token|credentials|sign in/i', $e->getMessage()) ? throw $e : $this->importAs($repository, $slugs, $kind));
     }
 
     /** @return list<array{path: string, name: string, opened: int, slug: ?string}> */

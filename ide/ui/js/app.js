@@ -955,7 +955,7 @@ class App {
     try {
       const result = await backend.invoke('playground.publish');
       notify(result.message || 'Published', result.ok === false ? 'error' : 'success', { title: 'jumphp.net', actions: result.url ? [{ label: 'Open its page', action: () => this.openUrl(result.url) }] : [] });
-    } catch (e) { notify(e.message, 'error', { title: 'Publish' }); } finally { done(); }
+    } catch (e) { this.githubError(e, 'Publish', () => this.publish()); } finally { done(); }
   }
 
   /**
@@ -970,7 +970,16 @@ class App {
       notify(`On jumphp.net as “${r.playground}”. Publish it now to make it playable.`, 'success', { title: 'jumphp.net', timeout: 0,
         actions: [{ label: 'Reload the project', action: () => location.reload() }] });
       setTimeout(() => location.reload(), 2500);
-    } catch (e) { notify(e.message, 'error', { title: 'jumphp.net', timeout: 0 }); } finally { done(); }
+    } catch (e) { this.githubError(e, 'jumphp.net', () => this.putOnPlayground()); } finally { done(); }
+  }
+
+  /** An error of jumphp.net / GitHub; a refused (revoked) GitHub token gets a "Sign in again" button, then `retry`. */
+  githubError(e, title, retry) {
+    if (/bad credentials|refuses the saved token|refused the token saved/i.test(e.message)) {
+      notify(e.message, 'error', { title, timeout: 0, actions: [{ label: 'Sign in again', action: () => backend.invoke('session.login', { another: false })
+        .then(() => { notify('Signed in again.', 'success', { title }); retry(); })
+        .catch((err) => !/cancel/i.test(err.message) && notify(err.message, 'error', { title: 'Sign in' })) }] });
+    } else notify(e.message, 'error', { title, timeout: title === 'Publish' ? undefined : 0 });
   }
 
   /** Its own public repository on the user's GitHub account, everything committed and pushed, then a jumphp.net project. */
