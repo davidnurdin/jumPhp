@@ -154,6 +154,7 @@ export class ClaudePanel {
   tabMenu(c, e) {
     menu([
       this.detached || backend.kind !== 'native' ? null : { label: 'Open in a Window', icon: 'split', action: () => this.undock(c) },
+      backend.kind !== 'native' || this.remote ? null : { label: 'Open in a Terminal', icon: 'terminal', action: () => this.undockTerminal(c) },
       { label: 'Rename…', action: async () => { const t = await prompt('Rename the conversation', { value: c.title() }); if (t != null) { c.name = t.trim(); c.save(); this.renderTabs(); } } },
       this.historyLocal ? { label: 'Copy as Markdown', action: () => c.markdown().then((md) => { copyText(md); notify('Copied', 'info'); }) } : null,
       this.detached ? null : '-',
@@ -188,6 +189,17 @@ export class ClaudePanel {
     } catch (e) { notify(e.message, 'error'); return; }
     this.drop(c);
     this.saveTabs([c]);
+  }
+
+  /** Open in a Terminal: the standard claude / opencode program in the desktop's terminal, resuming this conversation. */
+  async undockTerminal(c) {
+    if (!c) return;
+    await c.saveNow?.();
+    const agent = this.agent;
+    try {
+      const { terminal } = await backend.invoke('claude.terminal', { agent, session: c.session || '', mode: this.mode, model: agent === 'opencode' ? this.opencodeModel : this.model });
+      notify(`${agent === 'opencode' ? 'OpenCode' : 'Claude'} opened in ${terminal}` + (c.session ? ' (this conversation resumed)' : ''), 'info');
+    } catch (e) { notify(e.message, 'error'); }
   }
 
   /** Messages between the IDE's windows (the PHP side sends ui.broadcast to every window). */
@@ -370,6 +382,8 @@ export class ClaudePanel {
       this.detached ? null : el('button', { title: 'New conversation (the others go on)', onclick: () => this.openConversation() }, icon('plus')),
       this.detached || backend.kind !== 'native' || this.remote ? null
         : el('button', { title: 'Open this conversation in a window', onclick: () => this.current() && this.undock(this.current()) }, icon('split')),
+      backend.kind !== 'native' || this.remote ? null
+        : el('button', { title: 'Open this conversation in a terminal (the standard claude / opencode program)', onclick: () => this.undockTerminal(this.current()) }, icon('terminal')),
       el('button', { title: 'What Claude may do: ' + MODES[this.mode][0], onclick: (e) => menu([
         { head: 'What Claude may do' },
         ...Object.entries(MODES).map(([id, [label, hint]]) => ({ label, hint, checked: this.mode === id, action: () => this.setMode(id) })),

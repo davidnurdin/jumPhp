@@ -160,6 +160,10 @@ final class Ide
                 isset($p['effort']) && $p['effort'] !== '' ? (string)$p['effort'] : null, true, (string)($p['conv'] ?? 'main') ?: 'main',
                 ($p['agent'] ?? '') === 'opencode' ? 'opencode' : 'claude'));
             $this->register('claude.stop', fn (array $p) => $this->claude->stop((int)($p['id'] ?? 0)));
+            // "Open in a Terminal": the standard claude / opencode program in the desktop's terminal, resuming the conversation
+            $this->register('claude.terminal', fn (array $p) => (new \JumPHP\Ide\Claude\ExternalTerminal($root))->open(
+                ($p['agent'] ?? '') === 'opencode' ? 'opencode' : 'claude', isset($p['session']) && $p['session'] !== '' ? (string)$p['session'] : null,
+                isset($p['model']) && $p['model'] !== '' ? (string)$p['model'] : null, (string)($p['mode'] ?? 'acceptEdits')));
             // "Generate…" in the resource editors: Claude (claude -p), or a picture service with the user's key
             $ai = new ResourceGenerator($this->processes, $root);
             $this->register('ai.providers', fn () => $ai->providers());
