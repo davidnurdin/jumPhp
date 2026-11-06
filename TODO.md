@@ -4,6 +4,22 @@
 
 **Urgent first: [TODO-URGENT.md](TODO-URGENT.md)** (what is left of the repository / publishing fixes), then [TODO-FIRST.md](TODO-FIRST.md).
 
+## TCP bridge, SSH in the browser (2026-11-06)
+
+Done: `$engine->tcp()` (JumPHP\Net\Tcp: a socket on desktop, the playground's TCP bridge in the browser), the bridge
+(jumphp-playground `docker/tcpbridge`: WebSocket -> TCP, signed tickets, admin stats / logs / cut / block, usable on an
+independent server), admin approval per application, version and scope (tcp, ssh), OpenSSH's `ssh` client as WebAssembly
+(`docker/ssh-wasm`, `bin/jumphp ssh:build`, `$engine->ssh()`: `ssh -W` piped between two wasm: the page's PHP and ssh.wasm in a Web
+Worker, its network the bridge in raw mode). docs/tcp.md, docs/ssh-wasm.md.
+
+- **UDP and ICMP** over the same bridge (encapsulated): datagrams as frames of the WebSocket (ticket scope `udp`, `icmp`: DNS, NTP,
+  game servers, ping / traceroute; ICMP needs raw sockets or `ping` on the bridge host, so a tight allow list and rate limit), the
+  engine side `$engine->udp()` (datagram events) and `$engine->icmp()->ping($host)`, admin approval per scope like tcp / ssh,
+  the bridge's stats and cut for them too.
+- SSH: known_hosts kept by the application from the `knownHosts` event, `ssh -L` / `-D` style forwards (several connections in
+  one ssh.wasm session instead of one worker per connection), keyboard-interactive prompts, agent forwarding from a page's key store.
+- Bridge: persistent block lists, per-application bandwidth quotas, alerts to the administrator (notification) on abuse.
+
 ## Desktop apps (Tauri): the next targets
 
 Done: Linux, Windows, macOS runtime (workflow `tauri`), clipboard, tray, global shortcuts, menus, hybrid games (two
