@@ -8,7 +8,7 @@ Le même PHP tourne dans le navigateur, avec ces différences :
 | Boucle | une frame par `requestAnimationFrame`, rien ne doit bloquer | jamais `sleep`, `usleep`, `while(true)`, `fgets(STDIN)` ; compter `$dt` ou `GameLoop::addTimer` |
 | Réseau | pas de sockets, pas de curl | `JumPHP\Net` (multijoueur), `JumPHP\Http` (requêtes web, CORS) |
 | Fichiers | `/game` = le jeu (lecture), `/game/var` = IndexedDB (sauvegardé toutes les 2 s), `/tmp` = mémoire | `Storage` / `Options` pour écrire |
-| Extensions | SDL, SDL_image (png, jpg, bmp), SDL_mixer (wav, ogg, mp3), SDL_ttf, GD (png), mbstring, bcmath, ctype, zlib, json, pcre, tokenizer | pas d'intl, pdo, curl, sockets, pcntl... composer : paquets en PHP pur |
+| Extensions | SDL, SDL_image (png, jpg, bmp), SDL_mixer (wav, ogg, mp3), SDL_ttf, GD (png), mbstring, bcmath, ctype, zlib, json, pcre, tokenizer | pas d'intl, pdo, curl, sockets (TCP : `$engine->tcp()` par le pont TCP, SSH : `$engine->ssh()`, voir docs/tcp.md et docs/ssh-wasm.md), pcntl... composer : paquets en PHP pur |
 | Textures | largeur ≤ 4064 px (WebGL) | `Sdl::loadTexture` découpe seul ; `getTextures()` rend les tranches |
 | Blend modes | absents du binding SDL | `fillRect` avec alpha (texture 1×1 translucide), PNG avec alpha, images pré-teintées |
 | Shaders, 3D | pas d'OpenGL dans le binding | `$engine->gl()` (WebGL, navigateur seulement : [api-web.md](api-web.md)) |

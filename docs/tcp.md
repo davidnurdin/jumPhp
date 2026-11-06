@@ -60,3 +60,9 @@ Le pont : `docker/tcpbridge` du dépôt jumphp-playground (service `tcpbridge`, 
 - **Quota de bande passante** par application : `TCP_QUOTA_MB_PER_HOUR` (2048 Mo par heure par défaut sur le playground, 0 = aucun). Dépassé :
   l'application est bloquée 15 minutes et l'administrateur est prévenu : le pont appelle `TCP_ALERT_URL` (`/api/tcp/alert` du playground, avec le
   secret partagé), la cloche s'allume et la page Administration liste les alertes.
+
+## Administration en direct
+
+La section « Pont TCP » de l'Administration se rafraîchit toute seule (2 secondes, sauf onglet caché ou champ en cours de saisie) :
+connexions ouvertes, débit, demandes de connexion (**l'application qui demande**, la cible, la réponse : ticket donné ou refusé et pourquoi),
+journal du pont (chaque ligne nomme l'application, même pour un refus). UDP et ICMP : à venir (TODO.md), ils apparaîtront ici avec leur portée.

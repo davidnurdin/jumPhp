@@ -32,7 +32,7 @@ engine/                 the framework: composer package jumphp/engine, namespace
   src/Tile/             TileMap, TileSet, CollisionMask, TileMapRenderer, TiledJsonLoader, ArrayLoader, BinaryLoader
   src/Audio/            SoundManager, Synth (generated sounds), Audio3d (positional sound: OpenAL)
   src/Ui/               Menu, MenuScene, TextInput, Hud
-  src/Net/              NetSession, LobbyScene, MessageCodec, SnapshotBuffer
+  src/Net/              NetSession, LobbyScene, MessageCodec, SnapshotBuffer, Tcp / TcpConnection (§9), Ssh / SshConnection / SshConnector (§9)
   src/Save/             Storage, Options
   src/Async/            Tasks, Pool, Task, TaskFailed, WebWorkers, Worker (threads / Web Workers / between frames)
   src/Bridge/           JsBridge (game <-> web page, synchronous with the frames)
@@ -64,7 +64,7 @@ ide/                    JumPHP IDE: package jumphp/ide, PHP core (JumPHP\Ide\) +
 games/<id>/             the games (games/pong = the reference game: read it)
 apps/<id>/              the other projects: apps, CLI apps, IDE plugins (made by app:new / gui:new / cli:new /
                         plugin:new; older projects keep them in games/, every command finds both)
-docker/                 engine-wasm (WebAssembly build), desktop (runtime), desktop-async (PHP 8.6 ZTS + TrueAsync),
+docker/                 engine-wasm (WebAssembly build), ssh-wasm (OpenSSH's ssh client as WebAssembly: bin/jumphp ssh:build, docs/ssh-wasm.md), desktop (runtime), desktop-async (PHP 8.6 ZTS + TrueAsync),
                         relay (network server), web (FrankenPHP), ext (php-opengl.patch, jumphp-xvfb: shared by them),
                         server (bin/jumphp deploy: FrankenPHP alone / Traefik + FrankenPHP / existing Traefik)
 tools/                  build scripts used by bin/jumphp; init.sh (the wizard), post-create.sh (composer create-project)
@@ -176,6 +176,7 @@ games/<id>/
 | `bin/jumphp twa <id> --url <page>` | the game as an Android app for Google Play (§14, "Android app") |
 | `bin/jumphp pages [id...]` | builds the games (default: all) + a home page from their `game.json`, force-pushes them as the `gh-pages` branch of the git remote (GitHub Pages: `https://<owner>.github.io/<repo>/`). Publishing: only when asked |
 | `bin/jumphp debug` | the IDE's debugger as an MCP server for Claude Code in a terminal (`claude mcp add jumphp-debug -- bin/jumphp debug`): breakpoints / exceptions, then run the program yourself with `JUMPHP_XDEBUG=9003`, then `debug_wait`, `debug_step`, `debug_eval`, `debug_set_value`... |
+| `bin/jumphp ssh:build` | OpenSSH's `ssh` client compiled to WebAssembly (Docker, a few minutes) -> `build/ssh/ssh.js` + `ssh.wasm`, packed in the runtime of remote games and in the web builds (`runtime:build` does it when missing) |
 | `bin/jumphp test engine` | engine unit tests + phpstan |
 | `bin/jumphp lint` | php -l everywhere + forbidden words |
 | `bin/jumphp php <dir> <args>` | php in the runtime image (from a repo-relative dir) |
@@ -665,7 +666,14 @@ ticket (`POST /api/tcp/ticket`, project.yaml `tcp_ticket_url`, default https://j
 (kept encrypted on the owner's account) and the platform's signature of the approval (slug | commit | public key); the bridge
 (`docker/tcpbridge` of the playground) checks both, allows database ports only (3306, 5432, 1433, 6379, 27017...), never a private or
 reserved address. Without approval the `error` event says why. Code that must work on both: use `Tcp`, never `stream_socket_client`
-(rule 4). Example: `apps/jumphpsql` (`MysqlConnection` takes `['tcp' => $engine->tcp()]` in its config). Tests: `engine/tests/Net/TcpTest.php`.
+(rule 4). The administrator sees every connection live (Administration: open connections, bandwidth, who asked, log) and can cut or block an application or an address; quotas (`TCP_QUOTA_MB_PER_HOUR`) block an abuser and raise an alert (docs/tcp.md). Example: `apps/jumphpsql` (`MysqlConnection` takes `['tcp' => $engine->tcp()]` in its config). Tests: `engine/tests/Net/TcpTest.php`.
+
+**SSH** (`$this->engine->ssh()`, `JumPHP\Net\Ssh`; docs/ssh-wasm.md): `$c = $engine->ssh()->connect($host, $port, ['sshHost' => ..., 'sshUser' => ..., 'sshKey' => $keyText, 'sshPassphrase' => ..., 'knownHosts' => ...])`
+pipes a stream to `$host:$port` through an SSH server (`ssh -W`), with the events of `Tcp` (`open`, `data`, `close`, `error`, plus `knownHosts`); `$engine->ssh()->via($options)` has
+`Tcp`'s `connect($host, $port, $timeout)` for code that takes either. Desktop: the system's `ssh`. **Browser**: the real OpenSSH client compiled to WebAssembly
+(`ssh.wasm`, `docker/ssh-wasm`) in a Web Worker, **piped between two wasm** (the application's PHP and ssh.wasm talk through the page's JsBridge: stdin / stdout are the stream), its network the
+TCP bridge in raw mode. It needs the **SSH right** of the application (separate from TCP, same approval flow: owner asks, administrator approves per commit) and a key the application
+has: ask for the file with `FilePicker::open()` (works in the browser: the file lands in `/tmp/jumphp-picked/`, call it from a click). Pasted keys are fine too (`Endpoint::browserSsh()` of jumphpsql).
 
 **Threads** (`JumPHP\Async`, `$this->engine->tasks()`): heavy work (level generation, path finding, AI,
 procedural pictures) off the main thread, so the frame never waits.
@@ -977,6 +985,8 @@ What the playground publishes and how:
   per request; 64 MB and 2000 files per game. `list_private_files`, `remove_private_files`. No push or sync
   needed. (The user can also do it in Studio → the project → "Fichiers privés".);
 - a game without a picture of its own is photographed by the playground (its screen, in a browser);
+- the game's page `/<game>/play`: a game WITHOUT a web site of its own goes fullscreen at the first click (`?fullscreen=1` in the frame's address; the engine page does it, a game with a site keeps its own page and play button), an APPLICATION (project.yaml `kind: gui | cli | app`, `view: window`, or `ui: webview`) starts at once, with no "click / tap to play" screen (the page gets `kind` / `view` from game.json);
+- every published game / application has an **Install** menu: the PWA (the browser's prompt, or how to do it: Chrome / Edge, iPhone, Firefox), the native installs it offers (the IDE's executables and installer, the files of the repository's newest GitHub release: `.exe` `.msi` `.dmg` `.AppImage` `.deb` `.apk`...), Google Play when `android_package` is set, and the GitHub releases;
 - never put the MCP token or any secret in the repository.
 
 ### One executable (Linux, Windows)

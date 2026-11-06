@@ -37,3 +37,11 @@ alors qu'un ticket `tcp` ne vaut que pour des ports de bases de données. Statis
 
 `bin/jumphp ssh:build` (Docker, quelques minutes la première fois) : `build/ssh/ssh.js` + `ssh.wasm` (3,8 Mo), copiés dans le runtime des jeux distants
 (`runtime:build`) et dans les builds web. Sources : `docker/ssh-wasm/` (`Dockerfile`, `patch-openssh.sh`, `stubs.c`, `poll.js`, `link.sh`).
+
+## La clé dans le navigateur
+
+Pas de chemin vers `~/.ssh` dans un navigateur : une application demande la clé avec le sélecteur de fichier du système
+(`JumPHP\Native\FilePicker::open()`, qui marche aussi dans le navigateur : la page ouvre un `<input type="file">`, écrit le fichier choisi
+dans la mémoire du moteur sous `/tmp/jumphp-picked/<nom>` et rend ce chemin ; à appeler depuis un clic). L'application lit le texte de la clé, le
+passe à `sshKey` (et la phrase secrète à `sshPassphrase`) et supprime le fichier temporaire. Exemple : `apps/jumphpsql` (`ConnectionForm::onSshKeyChoose()`).
+La clé n'est jamais envoyée au serveur : elle reste dans le worker SSH.
