@@ -1196,6 +1196,14 @@ cmd_run() {
       flags+=(-e MESA_LOADER_DRIVER_OVERRIDE=zink)
     fi
   fi
+  # NVIDIA's own driver (not nouveau) lives on the host: Docker's NVIDIA container toolkit injects its GL / EGL libraries into the container
+  if [ -e /dev/nvidiactl ]; then
+    if docker info 2>/dev/null | grep -qi 'runtimes:.*nvidia'; then
+      flags+=(--gpus all -e NVIDIA_DRIVER_CAPABILITIES=all -e __GLX_VENDOR_LIBRARY_NAME=nvidia)
+    else
+      warn "NVIDIA GPU without the NVIDIA container toolkit: drawn by the CPU. Install nvidia-container-toolkit (nvidia-ctk runtime configure --runtime=docker) for the GPU."
+    fi
+  fi
   if is_hybrid "${1:-}"; then run_game_hybrid "$dir" "${flags[@]}"; return; fi
   php_run "$dir" "${flags[@]}" -- php app.php
 }
