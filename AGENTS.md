@@ -104,7 +104,7 @@ games/<id>/
    - no colour integers like `0xFF000000`: use `[r, g, b, a]` arrays, `'#rrggbb'` strings or `Color`.
    - no `pack('q'/'J'/'P')`: use `C c v s V g` (see MessageCodec).
    - big counters (score > 2 billion) are floats.
-4. **Network only through `JumPHP\Net`** (`$this->engine->net()`, multiplayer) and **`JumPHP\Http`**
+4. **Network only through `JumPHP\Net`** (`$this->engine->net()`, multiplayer; `$this->engine->tcp()`, TCP, §9) and **`JumPHP\Http`**
    (`$this->engine->http()`, web APIs). No `socket_*`, `fsockopen`, `stream_socket_client`, curl or
    `file_get_contents('http...')`: they do not exist in the browser (and they block the frame).
 5. **Files**: read game files with paths relative to the game root through `$this->engine->config->path('assets/...')`
@@ -655,6 +655,17 @@ Prefer counting `$dt` in the scene (timers keep running when the scene changes: 
 5. Test online headless: two processes with `JUMPHP_REALTIME=1`, `JUMPHP_SCENE='JumPHP\Net\LobbyScene'`,
    `JUMPHP_SCENE_PARAMS='{"next":"App\\Scene\\PlayScene","nextParams":{"mode":"online"},"auto":"quick"}'`,
    `JUMPHP_NET_URL=ws://127.0.0.1:8090/ws` and `--network host` (see docs/reseau.md).
+
+**TCP** (`$this->engine->tcp()`, `JumPHP\Net\Tcp`; a SQL client, a Redis tool...): `$c = $engine->tcp()->connect($host, $port)`, events
+`open`, `data` (string), `close` (?string reason), `error` (string); `$c->write($bytes)`, `$c->close()`. Never blocks. Desktop: a plain socket.
+**Browser**: no socket exists, so it goes through the playground's **TCP bridge** (WebSocket -> TCP), only for an application the
+**administrator approved** for this exact commit: the owner asks in the studio (project page, "Accès TCP"), the administrator
+(`davidnurdin`) approves or refuses from his notifications; a modified application must be approved again. The page gets a 2-minute
+ticket (`POST /api/tcp/ticket`, project.yaml `tcp_ticket_url`, default https://jumphp.net/api/tcp/ticket) signed with the app's Ed25519 key
+(kept encrypted on the owner's account) and the platform's signature of the approval (slug | commit | public key); the bridge
+(`docker/tcpbridge` of the playground) checks both, allows database ports only (3306, 5432, 1433, 6379, 27017...), never a private or
+reserved address. Without approval the `error` event says why. Code that must work on both: use `Tcp`, never `stream_socket_client`
+(rule 4). Example: `apps/jumphpsql` (`MysqlConnection` takes `['tcp' => $engine->tcp()]` in its config). Tests: `engine/tests/Net/TcpTest.php`.
 
 **Threads** (`JumPHP\Async`, `$this->engine->tasks()`): heavy work (level generation, path finding, AI,
 procedural pictures) off the main thread, so the frame never waits.
